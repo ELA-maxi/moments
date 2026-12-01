@@ -129,6 +129,16 @@ h1{font-family:var(--serif);font-weight:500;font-size:44px;line-height:1.05;marg
 .rc.alt small{color:#2A221C;opacity:.75}
 .rc.alt svg{color:#2A221C}
 #vEntries{padding-top:28px}
+.cards{margin-top:22px}
+.cards.one{grid-template-columns:1fr}
+.rc.sum{align-items:stretch;text-align:left;padding:20px 20px 12px;gap:0;cursor:default}
+.sum .sh{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.sum .sh small{margin-left:auto}
+.sum .link{align-self:flex-start;margin:10px 0 8px}
+.gl{font-family:var(--serif);font-size:30px;line-height:1}
+.cards{grid-template-columns:1fr}
+.moods button{padding:16px 2px}
+.moods button small{font-size:14px;margin-top:0;color:inherit}
 </style>
 </head>
 <body>
@@ -142,7 +152,7 @@ h1{font-family:var(--serif);font-weight:500;font-size:44px;line-height:1.05;marg
 <nav class="tabs"><button id="tT" class="on">Today</button><button id="tE">Entries</button></nav>
 <script>
 var KEY='appreciate:v1',data={},sel,step=0,editing=false,pick=0,flash='';
-var MOODS=[['Calm','○'],['Content','◔'],['Good','◑'],['Joyful','◕'],['Radiant','●']];
+var MOODS=[['calm',''],['content',''],['good',''],['joyful',''],['radiant','']];
 var SUN='<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
 var MOON='<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.3c1.9 2.2 5.1 2.2 7 0"/><path d="M9 9.8h.01M15 9.8h.01" stroke-width="2.4"/></svg>';
 var FLAME='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2.6 3 3.4 6.4 0 12-3.4-5.6-2.6-9 0-12z"/><path d="M3 10c3.5-.5 7 1.5 9 5-4 1.5-8.5 0-9-5z"/><path d="M21 10c-3.5-.5-7 1.5-9 5 4 1.5 8.5 0 9-5z"/><path d="M6 19c3.6 1.6 8.4 1.6 12 0"/></svg>';
@@ -200,11 +210,13 @@ function renderToday(){
     return;
   }
   var n=nextStep(e);
-  var r=[e.a,e.b,e.c].filter(Boolean).length;
-  h+='<div class="cards"><button class="rc" data-c="r">'+SUN+'<b>Moments</b><small>'+(r===3?'Completed ✓':r?r+' of 3 answered':'Begin your entry')+'</small></button><button class="rc alt" data-c="m">'+MOON+'<b>Mood</b><small>'+(e.m?MOODS[e.m-1][0]:'How does it feel?')+'</small></button></div>';
+  var r=[e.a,e.b,e.c,e.m].filter(Boolean).length;
+  var mo=e.m?'<button class="rc alt" data-c="m"><span class="gl">'+MOODS[e.m-1][1]+'</span><b>Mood</b><small>'+MOODS[e.m-1][0]+'</small></button>':'<button class="rc alt" data-c="m">'+MOON+'<b>Mood</b><small>How does it feel?</small></button>';
+  var mm=r?'<div class="rc sum"><div class="sh">'+SUN+'<b>Moments</b><small>'+(r===4?'Completed ✓':r+' of 4 answered')+'</small></div>'+mrows(e)+(r<4?'<button class="link" data-c="r">Continue</button>':'')+'</div>':'<button class="rc" data-c="r">'+SUN+'<b>Moments</b><small>Begin your entry</small></button>';
+  h+='<div class="cards'+(r?' one':'')+'">'+mm+'</div>';
   if(0){}
   else{
-    h+='<div class="note">'+flash+'</div>'+rows(e)+(has(sel)?'<div class="center" style="margin:26px 0 8px"><button class="link" id="del">'+(delArm?'Tap again to confirm deletion':'Delete this day')+'</button></div>':'');
+    h+='<div class="note">'+flash+'</div>'+(has(sel)?'<div class="center" style="margin:26px 0 8px"><button class="link" id="del">'+(delArm?'Tap again to confirm deletion':'Delete this day')+'</button></div>':'');
     
   }
   flash='';
@@ -214,7 +226,7 @@ function go(s,ed){delArm=false;step=s;editing=ed;pick=(data[sel]||{}).m||0;rende
 $('vToday').onclick=function(ev){
   var b=ev.target.closest('button');if(!b)return;
   var e=data[sel]||{};
-  if(b.dataset.c==='r'){var q=nextStep(e);return q>0&&q<4?go(q,false):go(1,true)}
+  if(b.dataset.c==='r'){var q=nextStep(e);return q>0?go(q,false):go(1,true)}
   if(b.dataset.c==='m')return go(4,!!e.m);
   if(b.id==='del'){if(!delArm){delArm=true;return renderToday()}delete data[sel];persist();delArm=false;flash='Day deleted.';renderStreak();renderStrip();return renderToday()}
   if(b.dataset.s)return go(+b.dataset.s,true);
@@ -251,7 +263,7 @@ function renderEntries(){
     if(m!==cur){cur=m;h+='<div class="mh">'+d.toLocaleDateString('en-GB',{month:'long',year:'numeric'})+'</div>'}
     var tx=e.a||e.b||e.c||'';if(tx.length>90)tx=tx.slice(0,90).replace(/\s+\S*$/,'')+'…';
     var nx=keys[ix+1],last=!nx||nx.slice(0,7)!==m,lb=e.a?'What I was grateful for':e.b?'A good thing':e.c?'What I appreciated':'Mood';
-    h+='<button class="er" data-d="'+k+'"><div class="lc"><div class="tile"><small>'+d.toLocaleDateString('en-GB',{weekday:'short'})+'</small><b>'+d.getDate()+'</b></div>'+(last?'':'<div class="ln"></div>')+'</div><div class="tx"><span class="lb">'+lb+(e.m&&tx?' · '+MOODS[e.m-1][0]:'')+'</span><p>'+(tx?esc(tx):(e.m?MOODS[e.m-1][0]:''))+'</p></div></button>';
+    h+='<button class="er" data-d="'+k+'"><div class="lc"><div class="tile"><small>'+d.toLocaleDateString('en-GB',{weekday:'short'})+'</small><b>'+d.getDate()+'</b></div>'+(last?'':'<div class="ln"></div>')+'</div><div class="tx"><span class="lb">'+lb+(e.m&&tx?' · <span style="text-transform:none;letter-spacing:0;font-size:13px">'+MOODS[e.m-1][0]+'</span>':'')+'</span><p>'+(tx?esc(tx):(e.m?MOODS[e.m-1][0]:''))+'</p></div></button>';
   });
   $('vEntries').innerHTML=h;
 }
@@ -269,6 +281,7 @@ function tab(t){
 $('tT').onclick=function(){tab('today')};
 $('tE').onclick=function(){tab('entries')};
 var delArm=false,wOff=0,tx0=null;
+function mrows(e){var h='',i;for(i=0;i<3;i++)if(e[Q[i].k])h+='<div class="row"><div class="rq">'+esc(qt(i))+'<button class="link" data-s="'+(i+1)+'">Edit</button></div><p>'+esc(e[Q[i].k]).replace(/\n/g,'<br>')+'</p></div>';if(e.m)h+='<div class="row"><div class="rq">Mood<button class="link" data-s="4">Edit</button></div><p>'+MOODS[e.m-1][0]+'</p></div>';return h}
 function renderStrip(){
   var t=today(),ms=mondayOf(new Date()),h='<button class="nv" data-w="-1" aria-label="Previous week">‹</button><div class="wk">',j,d,k;
   for(j=0;j<7;j++){d=new Date(ms);d.setDate(ms.getDate()+wOff*7+j);k=ymd(d);
